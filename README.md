@@ -217,6 +217,7 @@ Für häufige Wünsche gibt es fertige Vorlagen (Blueprints). Du wählst nur noc
 | `licht_nach_spielstand.yaml` | Färbt Lichter zu Beginn jeder Runde danach, wer führt. |
 | `musik_pausieren.yaml` | Pausiert laufende Musik, solange gespielt wird, und setzt sie danach fort. |
 | `sound_bei_ereignis.yaml` | Spielt bei ausgewählten Ereignissen eine Audiodatei auf einem Lautsprecher, auf Wunsch als Durchsage über laufender Musik. |
+| `nebelmaschine.yaml` | Steuert eine Nebelmaschine mit LED-Ring an einem ESP32 mit ESPHome: rotes Licht bei gelegter Bombe, Stroboskop und Nebel bei der Explosion, Licht in der Farbe der Siegerseite und Nebel am Rundenende. Die Konfiguration für den ESP32 und die Anleitung stehen in [esphome/](esphome/README.md). |
 
 Importieren: **Einstellungen → Automationen & Szenen → Vorlagen → Vorlage importieren** und die Adresse der Datei einfügen, zum Beispiel
 

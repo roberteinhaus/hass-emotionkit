@@ -1,0 +1,360 @@
+# EmotionKit: fog machine and LED ring on an ESP32, with ESPHome.
+#
+# The ESP32 carries a 433 MHz transmitter and sends the codes of the machine's
+# radio remote. Home Assistant decides when; the automation comes from the
+# blueprint "EmotionKit: Nebelmaschine".
+#
+# What the device guarantees by itself, whatever Home Assistant or the Wi-Fi
+# do (the radio link is one-way, the machine never confirms anything):
+#   - a burst of fog ends by itself and never lasts longer than max_burst_s
+#   - between two bursts there are at least min_gap_s
+#   - the stop code is sent after every burst (twice), when the device starts
+#     and when it shuts down
+#   - with the switch "Nebel erlaubt" off, no fog at all
+#
+# Guide: README.md in this folder.
+
+# Every code is sent ten times in a row without a gap, like the tool the codes
+# were recorded for (rc-switch) does.
+.rf_repeat: &rf_repeat
+  times: 10
+  wait_time: 0s
+
+substitutions:
+  name: nebelmaschine
+  friendly_name: Nebelmaschine
+  # Data pin of the 433 MHz transmitter (FS1000A, STX882, ...).
+  tx_pin: GPIO4
+  # Hard limits, in seconds. They cannot be changed from Home Assistant.
+  max_burst_s: "15"
+  min_gap_s: "15"
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+  on_boot:
+    # After the network is up. The state of the machine is not known after a
+    # start (a burst may have been cut off by a power loss): stop it.
+    priority: -100
+    then:
+      - script.execute: fog_send_stop
+  on_shutdown:
+    then:
+      - remote_transmitter.transmit_rc_switch_raw:
+          code: "010111010101010100111100"
+          protocol:
+            pulse_length: 518
+            sync: [1, 31]
+            zero: [1, 3]
+            one: [3, 1]
+          repeat: *rf_repeat
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+
+logger:
+
+api:
+  encryption:
+    key: !secret nebelmaschine_api_key
+  # Home Assistant offers these as esphome.<name>_nebel and esphome.<name>_licht.
+  actions:
+    - action: nebel
+      variables:
+        sekunden: float
+      then:
+        - script.execute:
+            id: fog_burst
+            seconds: !lambda "return sekunden;"
+    - action: licht
+      variables:
+        modus: string
+      then:
+        - lambda: |-
+            const std::string mode(modus.c_str());
+            if (mode == "rot") id(light_red).execute();
+            else if (mode == "gruen") id(light_green).execute();
+            else if (mode == "blau") id(light_blue).execute();
+            else if (mode == "gelb") id(light_yellow).execute();
+            else if (mode == "farbwechsel") id(light_jump).execute();
+            else if (mode == "farbverlauf") id(light_gradient).execute();
+            else if (mode == "stroboskop") id(light_strobe).execute();
+            else ESP_LOGW("licht", "unknown mode: %s", mode.c_str());
+
+ota:
+  - platform: esphome
+    password: !secret nebelmaschine_ota_password
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  # Without a known Wi-Fi (a new LAN) the device opens its own. Connect to it
+  # with a phone and enter the Wi-Fi of the place.
+  ap:
+    ssid: ${friendly_name}
+    password: !secret nebelmaschine_ap_password
+
+captive_portal:
+
+remote_transmitter:
+  pin: ${tx_pin}
+  # A plain on/off transmitter, no carrier.
+  carrier_duty_percent: 100%
+  # A code is finished before the next step runs: the stop code must not
+  # collide with anything.
+  non_blocking: false
+
+globals:
+  # millis() at the end of the last burst; 0 = none since the start.
+  - id: fog_last_end
+    type: uint32_t
+    restore_value: no
+    initial_value: "0"
+
+# --- Fog ---------------------------------------------------------------------
+
+script:
+  # The stop code, twice: nobody confirms that the first one arrived.
+  - id: fog_send_stop
+    mode: queued
+    max_runs: 3
+    then:
+      - remote_transmitter.transmit_rc_switch_raw:
+          code: "010111010101010100111100"
+          protocol:
+            pulse_length: 518
+            sync: [1, 31]
+            zero: [1, 3]
+            one: [3, 1]
+          repeat: *rf_repeat
+      - delay: 150ms
+      - remote_transmitter.transmit_rc_switch_raw:
+          code: "010111010101010100111100"
+          protocol:
+            pulse_length: 518
+            sync: [1, 31]
+            zero: [1, 3]
+            one: [3, 1]
+          repeat: *rf_repeat
+
+  # One burst. A second call while it runs is ignored (mode single): a burst
+  # is never made longer from outside.
+  - id: fog_burst
+    mode: single
+    parameters:
+      seconds: float
+    then:
+      - if:
+          condition:
+            lambda: |-
+              if (!id(fog_enabled).state) {
+                ESP_LOGI("nebel", "refused: fog is switched off");
+                return false;
+              }
+              if (id(fog_last_end) != 0 && millis() - id(fog_last_end) < ${min_gap_s} * 1000UL) {
+                ESP_LOGI("nebel", "refused: the last burst ended less than ${min_gap_s} s ago");
+                return false;
+              }
+              return true;
+          then:
+            - binary_sensor.template.publish:
+                id: fog_active
+                state: ON
+            - remote_transmitter.transmit_rc_switch_raw:
+                code: "010111010101010111000011"
+                protocol:
+                  pulse_length: 1138
+                  sync: [6, 14]
+                  zero: [1, 2]
+                  one: [2, 1]
+                repeat: *rf_repeat
+            - delay: !lambda |-
+                float s = seconds;
+                if (!(s >= 1.0f)) s = 1.0f;
+                if (s > ${max_burst_s}.0f) s = ${max_burst_s}.0f;
+                return (uint32_t) (s * 1000.0f);
+            - script.execute: fog_end
+
+  - id: fog_end
+    mode: restart
+    then:
+      - script.execute: fog_send_stop
+      - script.wait: fog_send_stop
+      - lambda: |-
+          id(fog_last_end) = millis();
+          if (id(fog_last_end) == 0) id(fog_last_end) = 1;
+      - binary_sensor.template.publish:
+          id: fog_active
+          state: OFF
+
+  # --- LED ring ----------------------------------------------------------------
+  - id: light_red
+    mode: queued
+    then:
+      - remote_transmitter.transmit_rc_switch_raw:
+          code: "010111010101010100000011"
+          protocol:
+            pulse_length: 226
+            sync: [30, 71]
+            zero: [4, 11]
+            one: [9, 6]
+          repeat: *rf_repeat
+  - id: light_green
+    mode: queued
+    then:
+      - remote_transmitter.transmit_rc_switch_raw:
+          code: "010111010101010100001100"
+          protocol:
+            pulse_length: 525
+            sync: [1, 31]
+            zero: [1, 3]
+            one: [3, 1]
+          repeat: *rf_repeat
+  - id: light_blue
+    mode: queued
+    then:
+      - remote_transmitter.transmit_rc_switch_raw:
+          code: "010111010101010100110000"
+          protocol:
+            pulse_length: 230
+            sync: [30, 71]
+            zero: [4, 11]
+            one: [9, 6]
+          repeat: *rf_repeat
+  # Yellow is red and green together.
+  - id: light_yellow
+    mode: queued
+    then:
+      - script.execute: light_red
+      - script.wait: light_red
+      - delay: 50ms
+      - script.execute: light_green
+      - script.wait: light_green
+  - id: light_jump
+    mode: queued
+    then:
+      - remote_transmitter.transmit_rc_switch_raw:
+          code: "010111010101010111000000"
+          protocol:
+            pulse_length: 525
+            sync: [1, 31]
+            zero: [1, 3]
+            one: [3, 1]
+          repeat: *rf_repeat
+  - id: light_gradient
+    mode: queued
+    then:
+      - remote_transmitter.transmit_rc_switch_raw:
+          code: "010111010101010100001111"
+          protocol:
+            pulse_length: 227
+            sync: [30, 71]
+            zero: [4, 11]
+            one: [9, 6]
+          repeat: *rf_repeat
+  - id: light_strobe
+    mode: queued
+    then:
+      - remote_transmitter.transmit_rc_switch_raw:
+          code: "010111010101010100110011"
+          protocol:
+            pulse_length: 525
+            sync: [1, 31]
+            zero: [1, 3]
+            one: [3, 1]
+          repeat: *rf_repeat
+
+# --- What Home Assistant sees ------------------------------------------------------
+
+switch:
+  - platform: template
+    name: Nebel erlaubt
+    id: fog_enabled
+    icon: mdi:smoke
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    entity_category: config
+    turn_off_action:
+      - script.stop: fog_burst
+      - script.execute: fog_end
+
+binary_sensor:
+  - platform: template
+    name: Nebel läuft
+    id: fog_active
+    icon: mdi:smoke
+
+number:
+  - platform: template
+    name: Nebeldauer
+    id: fog_seconds
+    icon: mdi:timer-outline
+    unit_of_measurement: s
+    min_value: 1
+    max_value: 10
+    step: 0.5
+    initial_value: 4
+    optimistic: true
+    restore_value: true
+    entity_category: config
+
+button:
+  - platform: template
+    name: Nebelstoß
+    icon: mdi:smoke
+    on_press:
+      - script.execute:
+          id: fog_burst
+          seconds: !lambda "return id(fog_seconds).state;"
+  - platform: template
+    name: Nebel stoppen
+    icon: mdi:stop
+    on_press:
+      - script.stop: fog_burst
+      - script.execute: fog_end
+  - platform: template
+    name: Licht rot
+    icon: mdi:lightbulb
+    on_press:
+      - script.execute: light_red
+  - platform: template
+    name: Licht grün
+    icon: mdi:lightbulb
+    on_press:
+      - script.execute: light_green
+  - platform: template
+    name: Licht blau
+    icon: mdi:lightbulb
+    on_press:
+      - script.execute: light_blue
+  - platform: template
+    name: Licht gelb
+    icon: mdi:lightbulb
+    on_press:
+      - script.execute: light_yellow
+  - platform: template
+    name: Licht Farbwechsel
+    icon: mdi:lightbulb-multiple
+    on_press:
+      - script.execute: light_jump
+  - platform: template
+    name: Licht Farbverlauf
+    icon: mdi:gradient-horizontal
+    on_press:
+      - script.execute: light_gradient
+  - platform: template
+    name: Licht Stroboskop
+    icon: mdi:flash
+    on_press:
+      - script.execute: light_strobe
+  - platform: restart
+    name: Neu starten
+    entity_category: diagnostic
+
+sensor:
+  - platform: wifi_signal
+    name: WLAN-Signal
+    update_interval: 60s
+    entity_category: diagnostic

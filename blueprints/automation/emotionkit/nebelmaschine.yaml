@@ -1,0 +1,164 @@
+blueprint:
+  name: "EmotionKit: Nebelmaschine"
+  description: >-
+    Steuert eine Nebelmaschine mit LED-Ring, die an einem ESP32 mit ESPHome
+    hängt (Konfiguration esphome/nebelmaschine.yaml). Bombe gelegt: rotes
+    Licht. Explosion: Stroboskop und Nebel. Rundenende: Licht in der Farbe
+    der Siegerseite und Nebel. Die Sicherheitsgrenzen (längster Nebelstoß,
+    Pause zwischen zwei Stößen) sitzen im ESP32 und gelten unabhängig von
+    dieser Automation.
+  domain: automation
+  author: EmotionKit
+  source_url: https://github.com/roberteinhaus/hass-emotionkit/blob/main/blueprints/automation/emotionkit/nebelmaschine.yaml
+  homeassistant:
+    min_version: "2026.7.0"
+  input:
+    emotionkit_device:
+      name: EmotionKit-Gerät
+      description: Das Gerät der EmotionKit-Integration, dessen Spielereignisse zählen.
+      selector:
+        device:
+          filter:
+            - integration: emotionkit
+    esphome_name:
+      name: Name des ESP32
+      description: >-
+        Der Name aus der ESPHome-Konfiguration (name), mit Unterstrichen statt
+        Bindestrichen. Home Assistant bietet darunter die Aktionen
+        esphome.NAME_nebel und esphome.NAME_licht an.
+      default: nebelmaschine
+      selector:
+        text: {}
+    fog_seconds:
+      name: Dauer eines Nebelstoßes
+      default: 4
+      selector:
+        number:
+          min: 1
+          max: 10
+          step: 0.5
+          unit_of_measurement: s
+    fog_on_explosion:
+      name: Nebel bei Explosion der Bombe
+      default: true
+      selector:
+        boolean: {}
+    fog_on_t_win:
+      name: Nebel, wenn die Terroristen die Runde gewinnen
+      default: true
+      selector:
+        boolean: {}
+    fog_on_ct_win:
+      name: Nebel, wenn die Counter-Terrorists die Runde gewinnen
+      default: true
+      selector:
+        boolean: {}
+
+# Events are worked off one after the other; the radio link carries one code
+# at a time.
+mode: queued
+max: 6
+max_exceeded: silent
+
+variables:
+  esp: !input esphome_name
+  seconds: !input fog_seconds
+  explosion_fog: !input fog_on_explosion
+  t_fog: !input fog_on_t_win
+  ct_fog: !input fog_on_ct_win
+  # An event reported late (after a connection gap) lights up, but makes no fog.
+  late: "{{ trigger.event.data.resync | default(false) }}"
+
+triggers:
+  - trigger: event
+    id: bomb_planted
+    event_type: emotionkit_event
+    event_data:
+      device_id: !input emotionkit_device
+      type: bomb_planted
+  - trigger: event
+    id: bomb_exploded
+    event_type: emotionkit_event
+    event_data:
+      device_id: !input emotionkit_device
+      type: bomb_exploded
+  - trigger: event
+    id: round_live
+    event_type: emotionkit_event
+    event_data:
+      device_id: !input emotionkit_device
+      type: round_live
+  - trigger: event
+    id: round_over_t
+    event_type: emotionkit_event
+    event_data:
+      device_id: !input emotionkit_device
+      type: round_over_t
+  - trigger: event
+    id: round_over_ct
+    event_type: emotionkit_event
+    event_data:
+      device_id: !input emotionkit_device
+      type: round_over_ct
+
+actions:
+  - choose:
+      - alias: Bombe gelegt
+        conditions: "{{ trigger.id == 'bomb_planted' }}"
+        sequence:
+          - action: "esphome.{{ esp }}_licht"
+            data:
+              modus: rot
+
+      - alias: Bombe explodiert
+        conditions: "{{ trigger.id == 'bomb_exploded' }}"
+        sequence:
+          - action: "esphome.{{ esp }}_licht"
+            data:
+              modus: stroboskop
+          - if: "{{ explosion_fog and not late }}"
+            then:
+              - action: "esphome.{{ esp }}_nebel"
+                data:
+                  sekunden: "{{ seconds | float }}"
+          - delay:
+              seconds: "{{ seconds | float }}"
+          - action: "esphome.{{ esp }}_licht"
+            data:
+              modus: farbverlauf
+
+      - alias: Runde läuft
+        conditions: "{{ trigger.id == 'round_live' }}"
+        sequence:
+          - action: "esphome.{{ esp }}_licht"
+            data:
+              modus: farbwechsel
+          - action: "esphome.{{ esp }}_licht"
+            data:
+              modus: farbverlauf
+
+      # A round that ends with the explosion has had its fog: the explosion
+      # is the terrorists' victory.
+      - alias: Terroristen gewinnen die Runde
+        conditions: "{{ trigger.id == 'round_over_t' and trigger.event.data.reason | default('') != 'bomb' }}"
+        sequence:
+          - action: "esphome.{{ esp }}_licht"
+            data:
+              modus: gelb
+          - if: "{{ t_fog and not late }}"
+            then:
+              - action: "esphome.{{ esp }}_nebel"
+                data:
+                  sekunden: "{{ seconds | float }}"
+
+      - alias: Counter-Terrorists gewinnen die Runde
+        conditions: "{{ trigger.id == 'round_over_ct' }}"
+        sequence:
+          - action: "esphome.{{ esp }}_licht"
+            data:
+              modus: blau
+          - if: "{{ ct_fog and not late }}"
+            then:
+              - action: "esphome.{{ esp }}_nebel"
+                data:
+                  sekunden: "{{ seconds | float }}"

@@ -2,7 +2,7 @@
 
 They are YAML with Home Assistant's `!input` tag; these checks read them as
 text so that no YAML library is needed. Whether Home Assistant accepts them is
-checked in ../tests_ha.
+checked in ../tests_ha/test_ha_blueprints.py.
 """
 
 from __future__ import annotations
