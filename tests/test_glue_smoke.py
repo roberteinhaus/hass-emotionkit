@@ -878,7 +878,9 @@ class ConfigFlowTest(GlueTestCase):
         code = self.assert_shows_code(result)
         calls = self.hass.data["session"].calls
         self.assertEqual(calls[0]["url"], "https://emotionkit.de/api/v1/devices/announce")
-        self.assertEqual(calls[0]["json"], {"code": code, "kind": "ha-integration"})
+        sent = dict(calls[0]["json"])
+        self.assertRegex(sent.pop("secret"), r"^[0-9a-f]{64}$")
+        self.assertEqual(sent, {"code": code, "kind": "ha-integration"})
 
         # The request returns at once; the waiting happens in the task.
         task = result["progress_task"]

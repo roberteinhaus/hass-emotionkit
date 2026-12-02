@@ -97,12 +97,17 @@ async def _request(
 
 
 async def async_announce(session: Any, base_url: str, code: str) -> str:
-    """Register a claim code and return the device token for polling."""
+    """Register a claim code and return the device token for polling.
+
+    A secret goes with the code: the code is shown to people, and whoever
+    announces it again without the secret does not get the device token.
+    The flow announces every code once only, so the secret is not kept.
+    """
     status, body = await _request(
         session,
         "POST",
         _api_url(base_url, "devices/announce"),
-        json={"code": code, "kind": DEVICE_KIND},
+        json={"code": code, "kind": DEVICE_KIND, "secret": secrets.token_hex(32)},
     )
     if status in (429, 503):
         raise ApiResponseError(status, ERROR_SERVER_BUSY)

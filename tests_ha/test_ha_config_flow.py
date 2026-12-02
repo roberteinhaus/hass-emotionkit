@@ -132,7 +132,9 @@ async def test_user_flow_creates_and_sets_up_the_entry(
     # What the server was asked.
     announce, poll = aioclient_mock.mock_calls[0], aioclient_mock.mock_calls[-1]
     assert (announce[0].upper(), str(announce[1])) == ("POST", ANNOUNCE_URL)
-    assert announce[2] == {"code": CODE, "kind": "ha-integration"}
+    sent = dict(announce[2])
+    assert len(sent.pop("secret")) == 64
+    assert sent == {"code": CODE, "kind": "ha-integration"}
     assert (poll[0].upper(), str(poll[1])) == ("GET", PENDING_URL)
     assert poll[3] == {"X-Device-Token": TOKEN}
 

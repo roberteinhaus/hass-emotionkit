@@ -57,7 +57,19 @@ class AnnounceTest(unittest.IsolatedAsyncioTestCase):
         call = session.calls[0]
         self.assertEqual(call["method"], "POST")
         self.assertEqual(call["url"], f"{BASE}/api/v1/devices/announce")
-        self.assertEqual(call["json"], {"code": CODE, "kind": "ha-integration"})
+        sent = dict(call["json"])
+        secret = sent.pop("secret")
+        self.assertEqual(sent, {"code": CODE, "kind": "ha-integration"})
+        # 32 random bytes in hex: without them nobody else gets the token.
+        self.assertRegex(secret, r"^[0-9a-f]{64}$")
+
+    async def test_every_announcement_has_its_own_secret(self) -> None:
+        secrets = set()
+        for _ in range(3):
+            session = FakeSession(FakeResponse(200, {"device_token": TOKEN}))
+            await async_announce(session, BASE, CODE)
+            secrets.add(session.calls[0]["json"]["secret"])
+        self.assertEqual(len(secrets), 3)
 
     async def test_server_busy(self) -> None:
         for status in (429, 503):
