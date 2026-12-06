@@ -365,13 +365,18 @@ class StatusPayloadTest(unittest.TestCase):
     def test_every_advertised_setting_is_reported_and_typed(self) -> None:
         status = self._status()
         schema = {field["key"]: field for field in status["config_schema"]}
-        self.assertEqual(set(schema), {"actor_name", "enabled", "idle_timeout_s"})
+        # "enabled" is reported but is no field of the form: the web UI has
+        # its own switch for every device.
+        self.assertEqual(set(schema), {"actor_name", "idle_timeout_s"})
+        self.assertIn("enabled", status["config"])
         for key in schema:
             self.assertIn(key, status["config"])
         self.assertEqual(schema["idle_timeout_s"]["min"], 0)
         self.assertEqual(schema["idle_timeout_s"]["max"], 3600)
+        self.assertEqual(schema["idle_timeout_s"]["unit"], "s")
+        self.assertEqual(schema["idle_timeout_s"]["group"], "Auslöser")
+        self.assertNotIn("(", schema["idle_timeout_s"]["label"])
         self.assertEqual(schema["actor_name"]["type"], "string")
-        self.assertEqual(schema["enabled"]["type"], "bool")
 
     def test_reflects_disabled_state(self) -> None:
         status = self._status(enabled=False, idle_timeout=0)

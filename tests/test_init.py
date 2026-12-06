@@ -125,7 +125,7 @@ class OriginalTests(unittest.TestCase):
         self.assertEqual(payload["config"]["allowed_subjects"], {"steam:owner123": "owner"})
 
         schema_keys = {field["key"] for field in payload["config_schema"]}
-        self.assertTrue({"actor_name", "enabled", "idle_timeout_s"}.issubset(schema_keys))
+        self.assertEqual(schema_keys, {"actor_name", "idle_timeout_s"})
 
         caps = payload["capabilities"]
         self.assertEqual(caps["protocol_version"], "1.0")

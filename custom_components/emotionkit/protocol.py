@@ -346,30 +346,25 @@ def owner_of(allowed_subjects: Mapping[str, str] | None) -> str | None:
 # Device status (devices/<mqttUsername>/status)
 # ---------------------------------------------------------------------------
 
+# The settings form of the web UI; its texts are German like the rest of it.
+# Whether the device is switched on is not among them: the web UI has its own
+# switch for every device, and "enabled" stays in the config we report.
 CONFIG_SCHEMA: tuple[dict[str, Any], ...] = (
     {
         "key": "actor_name",
         "label": "Name",
         "type": "string",
-        "required": True,
         "max_length": MAX_DEVICE_NAME_LENGTH,
-        "group": "general",
-    },
-    {
-        "key": "enabled",
-        "label": "Enabled",
-        "type": "bool",
-        "required": True,
-        "group": "general",
     },
     {
         "key": "idle_timeout_s",
-        "label": "Idle timeout (s)",
+        "label": "Leerlauf nach",
         "type": "number",
-        "required": True,
         "min": 0,
         "max": MAX_IDLE_TIMEOUT,
-        "group": "general",
+        "unit": "s",
+        "group": "Auslöser",
+        "hint": "So lange ohne Spieldaten, dann feuert der Auslöser „idle“. 0 schaltet ihn ab.",
     },
 )
 

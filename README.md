@@ -145,7 +145,7 @@ Unter **Einstellungen** → **Geräte & Dienste** → **EmotionKit** → **Konfi
 - **Leerlauf-Timeout** — Nach so vielen Sekunden ohne Spieldaten feuert der Auslöser `idle`. `0` schaltet ihn ab. Standard: 30 Sekunden.
 - **Auf alle Spieler reagieren** — Spieler-Auslöser feuern dann für alle Spieler, die das Gerät mitbenutzen, statt nur für den Besitzer.
 
-Name und Leerlauf-Timeout lassen sich auch in der EmotionKit-Weboberfläche ändern; die Integration übernimmt die Änderung.
+Name und Leerlauf-Timeout („Leerlauf nach“) lassen sich auch in der EmotionKit-Weboberfläche ändern; die Integration übernimmt die Änderung. Ein- und ausgeschaltet wird das Gerät dort mit dem Schalter „Eingeschaltet“.
 
 ## Automationen
 
