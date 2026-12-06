@@ -54,12 +54,6 @@ class ClockOffsetEstimator:
         """Return the current baseline (monotonic minus server time)."""
         return self._samples[0][1] if self._samples else None
 
-    def reset(self) -> None:
-        """Forget everything (e.g. after a reconnect to another server)."""
-        self._samples.clear()
-        self._stale_since = None
-        self.last_age = None
-
     def observe(self, server_ts: float | None, monotonic: float) -> float | None:
         """Record a message and return its estimated age in seconds.
 

@@ -115,15 +115,6 @@ class ClockOffsetEstimatorTest(unittest.TestCase):
         self.assertFalse(clock.is_stale(SERVER + 500, MONO + 600))
         self.assertEqual(clock.observe(SERVER + 505, MONO + 605), 0.0)
 
-    def test_reset(self) -> None:
-        clock = ClockOffsetEstimator()
-        clock.observe(SERVER, MONO)
-        self.assertIsNotNone(clock.offset)
-        clock.reset()
-        self.assertIsNone(clock.offset)
-        self.assertIsNone(clock.last_age)
-        self.assertEqual(clock.observe(SERVER + 100, MONO + 500), 0.0)
-
     def test_memory_stays_bounded(self) -> None:
         clock = ClockOffsetEstimator(window=60.0)
         for tick in range(20_000):
