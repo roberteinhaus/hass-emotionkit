@@ -84,7 +84,9 @@ blueprint:
           default: 60
           selector:
             number:
-              min: 30
+              # The C4 timer is 40 s, plus GSI latency: a shorter wait ends
+              # the run before the explosion or a late defuse.
+              min: 45
               max: 180
               unit_of_measurement: s
 

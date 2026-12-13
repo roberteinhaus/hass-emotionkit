@@ -83,6 +83,14 @@ class BlueprintsTest(unittest.TestCase):
                 text = path.read_text(encoding="utf-8")
                 self.assertIsNone(re.search(r"\{\{[^}]*!input", text))
 
+    def test_bombenlicht_waits_longer_than_the_c4_timer(self) -> None:
+        # A wait shorter than the 40 s C4 timer ends the run before the
+        # explosion or a late defuse.
+        text = (BLUEPRINT_DIR / "bombenlicht.yaml").read_text(encoding="utf-8")
+        match = re.search(r"^\s+max_wait:\n(?:.*\n)*?\s+min:\s*(\d+)", text, re.MULTILINE)
+        self.assertIsNotNone(match)
+        self.assertGreater(int(match.group(1)), 40)
+
     def test_readme_lists_every_blueprint(self) -> None:
         readme = (INTEGRATION_ROOT / "README.md").read_text(encoding="utf-8")
         for path in blueprints():

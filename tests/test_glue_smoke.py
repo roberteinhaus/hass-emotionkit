@@ -690,6 +690,17 @@ class ConnectionLifecycleTest(GlueTestCase):
         second.deliver(EVENT_TOPIC, raw(envelope(event("round_live", round=1))))
         await eventually(lambda: self.fired("round_live"))
 
+    async def test_reconnects_with_the_same_client_id(self) -> None:
+        # A new id per connection let the broker fire the old, half-open
+        # connection's last will (offline) after the new one was online.
+        entry, runtime, first = await self.start()
+        first.drop()
+        await eventually(lambda: len(stubs.Client.created) == 2)
+        ids = [client.identifier for client in stubs.Client.created]
+        self.assertEqual(ids[0], ids[1])
+        self.assertTrue(ids[0].startswith("emotionkit-ha-"))
+        self.assertNotIn("device-dev-1", ids[0])
+
     async def test_authentication_failure_starts_reauth(self) -> None:
         stubs.Client.connect_errors = [
             stubs.MqttConnectError(FakeReasonCode(135)),

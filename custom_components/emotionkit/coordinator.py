@@ -12,6 +12,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import datetime
 import logging
+import secrets
 import time
 from typing import Any
 
@@ -147,6 +148,9 @@ class EmotionKitRuntime:
         self._status_topic = TOPIC_STATUS.format(self._username)
         self._event_topic = TOPIC_EVENTS.format(self._username)
         self._config_topic = TOPIC_CONFIG.format(self._username)
+        # Random: the device id is guessable, and a fixed id would let any other
+        # broker account knock this connection off. Kept across reconnects.
+        self._client_id = f"emotionkit-ha-{secrets.token_hex(8)}"
 
         self.signal_state = f"{DOMAIN}_{entry.entry_id}_state"
         self.signal_trigger = f"{DOMAIN}_{entry.entry_id}_trigger"
@@ -257,6 +261,10 @@ class EmotionKitRuntime:
             port=address.port,
             username=self._username,
             password=self._password,
+            # One client id for every connection: the broker then drops a
+            # half-open old connection at once instead of firing its last
+            # will (offline) after the new one has announced itself.
+            identifier=self._client_id,
             will=aiomqtt.Will(
                 topic=self._status_topic,
                 payload=self._offline_payload(),

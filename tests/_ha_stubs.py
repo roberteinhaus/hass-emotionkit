@@ -233,6 +233,7 @@ class Client:
         self.port = port
         self.username = username
         self.password = password
+        self.identifier = identifier
         self.will = will
         self.keepalive = keepalive
         self.transport = transport
