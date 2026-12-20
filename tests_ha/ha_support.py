@@ -17,7 +17,7 @@ from typing import Any
 
 import aiomqtt
 
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.emotionkit.const import DOMAIN
 

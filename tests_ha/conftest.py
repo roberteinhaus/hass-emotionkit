@@ -17,9 +17,7 @@ import pytest
 INTEGRATION_ROOT = Path(__file__).resolve().parents[1]
 
 # Home Assistant finds custom integrations through the importable package
-# `custom_components`. Before it looks, it imports that name with its own
-# test config directory first on the path - where the test plugin ships a
-# `custom_components` package of its own. Whoever is imported first wins, so
+# `custom_components`. Whoever is imported under that name first wins, so
 # make sure it is ours: put the integration's root on the path and import
 # the package now, at collection time, before any `hass` fixture exists.
 if str(INTEGRATION_ROOT) not in sys.path:
@@ -68,6 +66,17 @@ def fast_reconnect() -> Generator[None]:
         patch.object(coordinator, "AUTH_RETRY_DELAYS", (0.01, 0.05)),
     ):
         yield
+
+
+@pytest.fixture
+def hass_config_dir(hass_tmp_config_dir: str) -> str:
+    """Give Home Assistant a temporary config directory.
+
+    The default is `tests/testing_config` below this directory, which does
+    not exist: Home Assistant would create it in the source tree (the
+    automation integration copies its example blueprints there).
+    """
+    return hass_tmp_config_dir
 
 
 @pytest.fixture(autouse=True)
