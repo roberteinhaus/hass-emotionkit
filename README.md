@@ -199,6 +199,9 @@ actions:
 triggers:
   - trigger: state
     entity_id: binary_sensor.<dein_gerät>_im_match
+    to:
+      - "on"
+      - "off"
 actions:
   - action: scene.turn_on
     target:

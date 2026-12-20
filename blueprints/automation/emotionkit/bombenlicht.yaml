@@ -68,16 +68,20 @@ blueprint:
           default: 5
           selector:
             number:
+              # The next bomb can be planted about 30 s after a defuse: a
+              # longer hold is cut off by the restart, whose snapshot then
+              # holds the game colours.
               min: 1
-              max: 60
+              max: 20
               unit_of_measurement: s
         blink_count:
           name: Anzahl der Blinker nach der Explosion
           default: 8
           selector:
             number:
+              # For the same reason: the blinking ends before the next plant.
               min: 1
-              max: 30
+              max: 15
         max_wait:
           name: Längste Wartezeit auf das Ende der Bombe
           description: Kommt in dieser Zeit kein weiteres Ereignis, werden die Lichter zurückgesetzt.
