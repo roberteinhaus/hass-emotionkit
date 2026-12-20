@@ -2,18 +2,20 @@
 
 Ein ESP32 mit [ESPHome](https://esphome.io) und einem 433-MHz-Sender steuert die Nebelmaschine und ihren LED-Ring. Wann Nebel kommt, entscheidet Home Assistant über die Auslöser der EmotionKit-Integration. Der ESP32 braucht nur Strom und WLAN und kann stehen, wo die Maschine steht.
 
+Das ist der Weg über Home Assistant. Ohne Home Assistant geht es auch: Mit der Firmware **EmotionKit-Nebel** ([devices/smoker-firmware](../../../devices/smoker-firmware/README.md)) verbindet sich derselbe ESP32 direkt mit emotionkit.de und ist dort ein Gerät. Auf einem ESP32 läuft eine der beiden Firmwares, nicht beide.
+
 **Stand:** Die Konfiguration ist mit ESPHome 2026.6 geprüft (`esphome config`), aber weder übersetzt noch an einer Maschine erprobt. Die Funkcodes sind die des bisherigen Controllers `pi-smoker`.
 
 ## Wann sich das lohnt
 
-| | ESP32 mit ESPHome (dieser Weg) | Raspberry Pi mit `pi-smoker` |
-|---|---|---|
-| Aufstellen | frei, nur Strom und WLAN | ein Pi samt Sender in Funkreichweite der Maschine |
-| Braucht | Home Assistant mit der EmotionKit-Integration | nur emotionkit.de |
-| Einstellen | in Home Assistant (Vorlage) | auf emotionkit.de unter „Geräte“ |
-| Sicherheitsgrenzen | im ESP32 | im Dienst auf dem Pi |
+| | ESP32 mit ESPHome (dieser Weg) | ESP32 mit EmotionKit-Nebel | Raspberry Pi mit `pi-smoker` |
+|---|---|---|---|
+| Aufstellen | frei, nur Strom und WLAN | frei, nur Strom und WLAN | ein Pi samt Sender in Funkreichweite der Maschine |
+| Braucht | Home Assistant mit der EmotionKit-Integration | nur emotionkit.de | nur emotionkit.de |
+| Einstellen | in Home Assistant (Vorlage) | auf emotionkit.de unter „Geräte“ | auf emotionkit.de unter „Geräte“ |
+| Sicherheitsgrenzen | im ESP32 | im ESP32 | im Dienst auf dem Pi |
 
-Auf der LAN-Box läuft Home Assistant ohnehin; dort ist der ESP32 die bequemere Lösung. Wer kein Home Assistant betreiben will, bleibt beim `pi-smoker`.
+Dieser Weg lohnt sich, wenn Home Assistant ohnehin läuft (wie auf der LAN-Box) und der Nebel in eigene Automationen soll. Wer kein Home Assistant betreiben will, nimmt EmotionKit-Nebel oder bleibt beim `pi-smoker`.
 
 ## Was du brauchst
 
@@ -90,7 +92,7 @@ Die Codes in `nebelmaschine.yaml` gehören zu der Maschine, die bisher am `pi-sm
 
 Hat die Maschine keinen Funkempfänger, sondern eine Kabelfernbedienung mit Taster, schaltet ein Relais am ESP32 diesen Taster. Dann ersetzt du in den Skripten `fog_burst` und `fog_send_stop` das Senden der Codes durch das Ein- und Ausschalten des Relais. Vorsicht: Manche Kabelfernbedienungen führen Netzspannung.
 
-## Was der `pi-smoker` kann und dieser Weg nicht
+## Was `pi-smoker` und EmotionKit-Nebel können und dieser Weg nicht
 
 - Nebel in festen Abständen ohne Spiel („Leerlauf-Nebel“). Das wäre eine eigene kleine Automation mit Zeitauslöser.
-- Einstellungen auf emotionkit.de. Der ESP32 ist kein EmotionKit-Gerät; für wen er reagiert, bestimmt das EmotionKit-Gerät in Home Assistant.
+- Einstellungen auf emotionkit.de. Mit ESPHome ist der ESP32 kein EmotionKit-Gerät; für wen er reagiert, bestimmt das EmotionKit-Gerät in Home Assistant.
