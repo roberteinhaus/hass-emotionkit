@@ -15,7 +15,7 @@ Das ist der Weg über Home Assistant. Ohne Home Assistant geht es auch: Mit der 
 | Einstellen | in Home Assistant (Vorlage) | auf emotionkit.de unter „Geräte“ | auf emotionkit.de unter „Geräte“ |
 | Sicherheitsgrenzen | im ESP32 | im ESP32 | im Dienst auf dem Pi |
 
-Dieser Weg lohnt sich, wenn Home Assistant ohnehin läuft (wie auf der LAN-Box) und der Nebel in eigene Automationen soll. Wer kein Home Assistant betreiben will, nimmt EmotionKit-Nebel oder bleibt beim `pi-smoker`.
+Dieser Weg lohnt sich, wenn Home Assistant ohnehin läuft und der Nebel in eigene Automationen soll. Wer kein Home Assistant betreiben will, nimmt EmotionKit-Nebel oder bleibt beim `pi-smoker`.
 
 ## Was du brauchst
 

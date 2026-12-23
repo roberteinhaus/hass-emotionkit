@@ -6,7 +6,9 @@
 # (homeassistant==<same version>), together with pytest and its plugins;
 # Renovate raises it. Never install pytest-homeassistant-custom-component
 # next to it: abandoned since Home Assistant 2026.10, overlapping fixtures.
-pytest-homeassistant==2026.12.3
+# [bluetooth]: its fixtures patch habluetooth in every test; without the extra
+# pip takes the newest one, not the one of this core.
+pytest-homeassistant[bluetooth]==2026.12.3
 
 # The integration's own requirement (manifest.json). Home Assistant does not
 # install integration requirements in tests.
