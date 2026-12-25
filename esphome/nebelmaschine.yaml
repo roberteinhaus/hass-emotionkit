@@ -8,8 +8,8 @@
 # do (the radio link is one-way, the machine never confirms anything):
 #   - a burst of fog ends by itself and never lasts longer than max_burst_s
 #   - between two bursts there are at least min_gap_s
-#   - the stop code is sent after every burst (twice), when the device starts
-#     and when it shuts down
+#   - the stop code is sent after every burst and when the device starts (twice,
+#     then once more after 3 s and after 10 s), and when it shuts down (once)
 #   - with the switch "Nebel erlaubt" off, no fog at all
 #
 # Guide: README.md in this folder.
@@ -121,7 +121,7 @@ script:
     mode: queued
     max_runs: 3
     then:
-      - remote_transmitter.transmit_rc_switch_raw:
+      - remote_transmitter.transmit_rc_switch_raw: &stop_code
           code: "010111010101010100111100"
           protocol:
             pulse_length: 518
@@ -138,6 +138,17 @@ script:
             zero: [1, 3]
             one: [3, 1]
           repeat: *rf_repeat
+      - script.execute: fog_stop_again
+
+  # Once more 3 s and 10 s later, in case a disturbance swallowed both. A script
+  # of its own: nobody who waits for fog_send_stop waits for these.
+  - id: fog_stop_again
+    mode: restart
+    then:
+      - delay: 3s
+      - remote_transmitter.transmit_rc_switch_raw: *stop_code
+      - delay: 7s
+      - remote_transmitter.transmit_rc_switch_raw: *stop_code
 
   # One burst. A second call while it runs is ignored (mode single): a burst
   # is never made longer from outside.
@@ -159,6 +170,7 @@ script:
               }
               return true;
           then:
+            - script.stop: fog_stop_again
             - binary_sensor.template.publish:
                 id: fog_active
                 state: ON

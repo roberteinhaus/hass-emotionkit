@@ -72,7 +72,7 @@ Die Funkstrecke ist eine Einbahnstraße: Die Maschine bestätigt nie, dass „St
 
 - Jeder Nebelstoß endet von selbst und dauert höchstens 15 Sekunden.
 - Zwischen zwei Stößen liegen mindestens 15 Sekunden. Ein Stoß, der in die Pause fällt, wird verworfen, nicht nachgeholt.
-- Der Stopp-Code geht nach jedem Stoß zweimal hinaus, außerdem beim Start des ESP32 und beim Herunterfahren.
+- Der Stopp-Code geht nach jedem Stoß und beim Start des ESP32 zweimal hinaus, nach 3 und nach 10 Sekunden noch je einmal, falls eine Funkstörung die ersten beiden verschluckt hat. Beim Herunterfahren geht er einmal hinaus.
 - Mit dem Schalter „Nebel erlaubt“ aus gibt es keinen Nebel. Das Licht bleibt.
 - Ein Aufruf während eines laufenden Stoßes verlängert ihn nicht.
 
@@ -90,7 +90,7 @@ Fällt der Strom des ESP32 mitten in einem Stoß aus, kann er nichts mehr senden
 
 Die Codes in `nebelmaschine.yaml` gehören zu der Maschine, die bisher am `pi-smoker` hing. Für eine andere Fernbedienung liest du die Codes mit einem 433-MHz-Empfänger und der ESPHome-Komponente `remote_receiver` (`dump: rc_switch`) aus und trägst sie ein.
 
-Hat die Maschine keinen Funkempfänger, sondern eine Kabelfernbedienung mit Taster, schaltet ein Relais am ESP32 diesen Taster. Dann ersetzt du in den Skripten `fog_burst` und `fog_send_stop` das Senden der Codes durch das Ein- und Ausschalten des Relais. Vorsicht: Manche Kabelfernbedienungen führen Netzspannung.
+Hat die Maschine keinen Funkempfänger, sondern eine Kabelfernbedienung mit Taster, schaltet ein Relais am ESP32 diesen Taster. Dann ersetzt du in den Skripten `fog_burst`, `fog_send_stop` und `fog_stop_again` das Senden der Codes durch das Ein- und Ausschalten des Relais. Vorsicht: Manche Kabelfernbedienungen führen Netzspannung.
 
 ## Was `pi-smoker` und EmotionKit-Nebel können und dieser Weg nicht
 
